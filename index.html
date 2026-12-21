@@ -518,7 +518,7 @@ async function loadMeterData() {
       formatThaiMonth((result.sheetName||'').replace('BILL_','').replace('_','-'));
     METER = {};
     (result.data || []).forEach(r => {
-      if (r.billType === 'VACANT' || r.billType === 'MOVE_OUT') return;     // ห้องว่าง/ย้ายออกไม่แสดง
+      // แสดงทุกห้อง รวมห้องว่าง/ย้ายออก — จดมิเตอร์ต่อเนื่องเพื่ออัปเดตเลขให้ตรงเสมอ
       const has = r.waterNew > 0 || r.elecNew > 0;
       METER[r.room] = { room: r.room, wo: r.waterOld, eo: r.elecOld,
         wn: has ? r.waterNew : '', en: has ? r.elecNew : '', saved: has, dirty: false, busy: false };
