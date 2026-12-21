@@ -268,3 +268,60 @@ input.price-custom { background:#FEF3C7!important; color:#633806!important; box-
 }
 .drawer-item-label { font-size: 14px; font-weight: 700; color: var(--text-1); }
 .drawer-item-sub   { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+/* ===== METER TABLE (v2: ตารางบนคอม / การ์ดบนมือถือ) ===== */
+.m-top { margin-bottom: 14px; }
+.m-title { font-size: 26px; font-weight: 700; }
+.m-sub { color: var(--text-2); font-size: 15px; margin-top: 2px; }
+.m-bar { background: var(--bg); border-radius: var(--radius-lg); padding: 16px 18px; margin-bottom: 14px; box-shadow: var(--neu-out); display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.m-prog { flex: 1 1 320px; min-width: 0; }
+.m-prog-l { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-2); font-weight: 700; margin-bottom: 8px; }
+.m-hint { font-size: 12.5px; color: var(--text-3); margin-top: 8px; }
+.m-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.m-chip { padding: 8px 14px; border-radius: 99px; font-size: 13px; font-weight: 700; color: var(--text-2); background: var(--bg); box-shadow: var(--neu-sm); cursor: pointer; user-select: none; }
+.m-chip.on { background: var(--teal); color: #fff; box-shadow: none; }
+.m-sep { width: 1px; height: 22px; background: var(--shadow-d); margin: 0 4px; }
+.m-tbl { background: #fff; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--neu-out); }
+.m-hd, .m-rw { display: grid; grid-template-columns: 84px 1fr 1.2fr 64px 1fr 1.2fr 64px 44px; gap: 10px; align-items: center; padding: 0 18px; }
+.m-hd { height: 40px; font-size: 12px; color: var(--text-3); font-weight: 700; background: #F8FAFB; border-bottom: 1px solid #E5EAF0; }
+.m-hd .r { text-align: right; padding-right: 10px; } .m-hd .c { text-align: center; }
+.m-rw { min-height: 58px; border-bottom: 1px solid #EEF1F4; }
+.m-rw.saved { background: #F5FBF9; }
+.m-rw:focus-within { background: #fff; box-shadow: inset 3px 0 0 var(--teal); }
+.m-rm b { font-size: 17px; } .m-rm small { display: block; color: var(--text-3); font-size: 11.5px; }
+.m-old { text-align: right; color: var(--text-3); font-size: 14px; padding-right: 10px; }
+.m-in { width: 100%; height: 42px; border: 1px solid #E5EAF0; border-radius: 10px; background: #F8FAFB; text-align: right; padding: 0 12px; font-family: 'Sarabun', sans-serif; font-weight: 700; font-size: 17px; color: var(--text-1); outline: none; box-shadow: none; }
+.m-in:focus { background: #fff; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(39,168,150,.15); }
+.m-in.err { border-color: var(--red); background: #FEF2F2; color: var(--red); }
+.m-in:disabled { opacity: .55; }
+.m-use { text-align: center; font-weight: 700; color: var(--text-2); }
+.m-use.hi { color: #B45309; }
+.m-er { color: var(--red); font-size: 12px; font-weight: 700; }
+.m-st { text-align: center; font-size: 18px; }
+.m-ok { color: var(--green); } .m-dirty { color: #D97706; font-size: 14px; } .m-busy { font-size: 14px; }
+.m-empty, .m-note { text-align: center; color: var(--text-3); padding: 18px; font-size: 14px; }
+
+@media (max-width: 760px) {
+  .m-hd { display: none; }
+  .m-rw { grid-template-columns: 54px 1fr 1fr 26px; grid-template-areas: "rm wi ei st" "rm wo eo st"; row-gap: 2px; padding: 10px 12px; }
+  .m-rw > :nth-child(1) { grid-area: rm; }
+  .m-rw > :nth-child(3) { grid-area: wi; } .m-rw > :nth-child(6) { grid-area: ei; }
+  .m-rw > :nth-child(2) { grid-area: wo; } .m-rw > :nth-child(5) { grid-area: eo; }
+  .m-rw > :nth-child(8) { grid-area: st; }
+  .m-rw > .m-use { display: none; }
+  .m-old { text-align: left; font-size: 11.5px; padding: 0 2px; }
+  .m-old::before { content: attr(data-lab) " "; }
+  .m-in { height: 44px; }
+}
+
+/* ===== DESKTOP: เมนูล่าง → แถบเมนูซ้าย ===== */
+@media (min-width: 900px) {
+  body { padding-left: 96px; padding-bottom: 24px; }
+  .bottom-nav { top: 0; bottom: 0; right: auto; width: 96px; flex-direction: column; padding: 14px 8px; box-shadow: 4px 0 20px rgba(0,0,0,0.06); justify-content: flex-start; }
+  .nav-items { flex-direction: column; flex: 0 1 auto; overflow: visible; width: 100%; }
+  .nav-item { width: 100%; padding: 10px 4px; }
+  .nav-item .nav-label { font-size: 11px; }
+  .drawer-btn { margin-top: auto; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 22px 28px; }
+  .toast { top: 24px; }
+}
