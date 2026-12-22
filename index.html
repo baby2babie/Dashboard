@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th" style="background:#E8EDF2">
+<html lang="th" style="background:#F2F5F8">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,20 +8,50 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<meta name="theme-color" content="#E8EDF2">
-<style>html,body{background:#E8EDF2!important}</style>
+<link rel="stylesheet" href="shell.css">
+<meta name="theme-color" content="#FFFFFF">
 </head>
 <body>
 
-<div class="header">
-  <div class="header-logo">
-    <img src="https://lh3.googleusercontent.com/d/185rwYS0kUCmocJs3630KlLqgeRtxQl4X=w1000" alt="logo">
-    <div>
-      <h1>⚙️ Admin Dashboard</h1>
-      <div class="header-sub" id="admin-name">กำลังโหลด...</div>
+<div class="app">
+
+<!-- ===== แถบเมนูซ้าย (มือถือ = แถบล่าง) — สร้างจาก NAV ใน script ===== -->
+<aside class="rail" id="rail">
+  <div class="rail-logo"><img src="https://lh3.googleusercontent.com/d/185rwYS0kUCmocJs3630KlLqgeRtxQl4X=w1000" alt="logo"></div>
+  <nav class="rail-nav" id="rail-nav"></nav>
+</aside>
+
+<!-- เมนูย่อย (desktop = การ์ดข้างแถบ / มือถือ = sheet ด้านล่าง) -->
+<div class="flyout" id="flyout"></div>
+
+<div class="main">
+  <header class="topbar">
+    <div class="crumb">
+      <div class="crumb-name" id="app-name"></div>
+      <div class="crumb-path" id="crumb"></div>
     </div>
+    <div class="spacer"></div>
+    <div class="search" id="search">
+      <label class="search-box">
+        <span id="search-ico"></span>
+        <input type="text" id="search-input" placeholder="ค้นหาเมนู" autocomplete="off">
+        <kbd>Ctrl K</kbd>
+      </label>
+      <div class="search-res" id="search-res"></div>
+    </div>
+    <div class="user">
+      <div class="user-av" id="user-av">A</div>
+      <div>
+        <div class="user-name" id="admin-name">กำลังโหลด...</div>
+        <div class="user-role" id="user-role"></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="pg-head">
+    <h2 id="pg-title"></h2>
+    <div class="pg-sub" id="pg-sub"></div>
   </div>
-</div>
 
 <!-- ===== DASHBOARD ===== -->
 <div class="page active" id="page-dashboard">
@@ -119,9 +149,6 @@
 
 <!-- ===== METER ===== -->
 <div class="page" id="page-meter">
-  <div class="m-top">
-    <div><div class="m-title">จดมิเตอร์</div><div class="m-sub">บันทึกมิเตอร์เดือน: <b id="meter-month">...</b></div></div>
-  </div>
   <div class="m-bar">
     <div class="m-prog">
       <div class="m-prog-l"><span id="m-pl">จดแล้ว 0 จาก 0 ห้อง</span><span id="m-pp">0%</span></div>
@@ -166,88 +193,17 @@
   </div>
 </div>
 
-<!-- ===== BOTTOM NAV ===== -->
-<div class="bottom-nav">
-  <div class="nav-items">
-    <button class="nav-item active" id="nav-dashboard" onclick="switchPage('dashboard')">
-      <span class="nav-icon">📊</span>
-      <span class="nav-label">Dashboard</span>
-    </button>
-    <button class="nav-item" id="nav-expense" onclick="switchPage('expense')">
-      <span class="nav-icon">💸</span>
-      <span class="nav-label">Expense</span>
-    </button>
-    <button class="nav-item" id="nav-usage" onclick="switchPage('usage')">
-      <span class="nav-icon">💧</span>
-      <span class="nav-label">การใช้</span>
-    </button>
-    <button class="nav-item" id="nav-meter" onclick="switchPage('meter')">
-      <span class="nav-icon">📟</span>
-      <span class="nav-label">กรอก</span>
-    </button>
-  </div>
-  <button class="drawer-btn" id="drawer-btn" onclick="toggleDrawer()">
-    <span></span><span></span><span></span>
-  </button>
-</div>
+</div><!-- /main -->
+</div><!-- /app -->
 
-<!-- ===== OVERLAY ===== -->
-<div class="drawer-overlay" id="overlay" onclick="closeDrawer()"></div>
-
-<!-- ===== DRAWER ===== -->
-<div class="drawer" id="drawer">
-  <button class="drawer-close" onclick="closeDrawer()">✕</button>
-  <div class="drawer-title">เมนูเพิ่มเติม</div>
-
-  <button class="drawer-item" onclick="switchPage('yearly');closeDrawer()">
-    <div class="drawer-item-icon" style="background:#DBEAFE">📅</div>
-    <div>
-      <div class="drawer-item-label">สรุปรายปี</div>
-      <div class="drawer-item-sub">รายรับ รายจ่าย กำไร</div>
-    </div>
-  </button>
-   
-  <button class="drawer-item" id="drawer-create-bill" onclick="drawerToLine()">
-    <div class="drawer-item-icon" style="background:#DCFCE7">📋</div>
-    <div>
-      <div class="drawer-item-label">สร้างบิลเดือนใหม่</div>
-      <div class="drawer-item-sub">ก็อป sheet + reset อัตโนมัติ</div>
-    </div>
-  </button>
-
-  <button class="drawer-item" id="drawer-publish-bill" onclick="drawerToLine()">
-    <div class="drawer-item-icon" style="background:#FEF9C3">📢</div>
-    <div>
-      <div class="drawer-item-label">เผยแพร่บิล</div>
-      <div class="drawer-item-sub">ให้ผู้เช่าเห็นบิลใหม่</div>
-    </div>
-  </button>
-
-  <div class="drawer-title" style="margin-top:16px">แจ้งเตือน</div>
-
-  <button class="drawer-item" onclick="drawerToLine()">
-    <div class="drawer-item-icon" style="background:#D1FAE5">📨</div>
-    <div>
-      <div class="drawer-item-label">ส่งบิลแจ้งผู้เช่า</div>
-      <div class="drawer-item-sub">ส่งบิลประจำเดือนทุกห้อง</div>
-    </div>
-  </button>
-
-  <button class="drawer-item" onclick="drawerToLine()">
-    <div class="drawer-item-icon" style="background:#FEF3C7">⚠️</div>
-    <div>
-      <div class="drawer-item-label">แจ้งเตือนค้างชำระ</div>
-      <div class="drawer-item-sub">ส่งเฉพาะห้องที่ยังไม่ชำระ</div>
-    </div>
-  </button>
-</div>
-
+<div class="scrim" id="scrim"></div>
 <div class="toast" id="toast"></div>
 
 <script>
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbw6QhU3fUwvVO5UdG3qNKRLa4cdx9AIcW9IiJwm65TxfAtwHhsXK--2PG2dXsjWCkJ8/exec';
 const LIFF_ID = '2004478373-Knd7GWOk';
 let userRole = 'ADMIN';
+let currentUserName = '';
 
 async function callGAS(action, params={}) {
   const res = await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,...params})});
@@ -265,68 +221,215 @@ function formatThaiMonth(k) {
   return th[Number(m)-1]+' '+(Number(y)+543);
 }
 
+// ── ICONS (inline SVG) ──
+const IC = {
+  home:    '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+  meter:   '<circle cx="12" cy="12" r="9"/><path d="M12 12l4-3.5"/><path d="M7.5 16.5h9"/>',
+  bill:    '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/>',
+  chart:   '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  wallet:  '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1"/>',
+  filePlus:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/>',
+  megaphone:'<path d="M3 11v2a1 1 0 0 0 1 1h3l8 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M19 9a4 4 0 0 1 0 6"/>',
+  send:    '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
+  alert:   '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+  droplet: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  search:  '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'
+};
+const ico = (n, s = 22) =>
+  `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n] || ''}</svg>`;
+
+// ── ตั้งค่าชื่อ + โครงเมนู (แก้ที่นี่ที่เดียว) ──
+const APP_NAME = 'บ้านสวน';
+
+// page = หน้าในแดชบอร์ด, line = ทำงานต่อใน LINE (พิมพ์ "admin"), adminOnly = ซ่อนจาก PARTNER
+const NAV = [
+  { id: 'home',   label: 'หน้าหลัก',  icon: 'home',  page: 'dashboard' },
+  { id: 'meter',  label: 'จดมิเตอร์', icon: 'meter', page: 'meter' },
+  { id: 'money',  label: 'บิลและเงิน', icon: 'bill', items: [
+    { label: 'บันทึกรายจ่าย',     sub: 'ค่าน้ำ ค่าไฟ ซ่อมบำรุง ฯลฯ',   icon: 'wallet',    page: 'expense' },
+    { label: 'สร้างบิลเดือนใหม่', sub: 'ก็อป sheet + reset อัตโนมัติ', icon: 'filePlus',  line: true, adminOnly: true },
+    { label: 'เผยแพร่บิล',        sub: 'ให้ผู้เช่าเห็นบิลใหม่',         icon: 'megaphone', line: true, adminOnly: true },
+    { label: 'ส่งบิลแจ้งผู้เช่า',  sub: 'ส่งบิลประจำเดือนทุกห้อง',      icon: 'send',      line: true },
+    { label: 'แจ้งเตือนค้างชำระ', sub: 'ส่งเฉพาะห้องที่ยังไม่ชำระ',     icon: 'alert',     line: true }
+  ]},
+  { id: 'report', label: 'รายงาน', icon: 'chart', items: [
+    { label: 'การใช้น้ำ-ไฟ', sub: 'เทียบรายห้อง · เตือนห้องใช้สูง', icon: 'droplet',  page: 'usage' },
+    { label: 'สรุปรายปี',    sub: 'รายรับ รายจ่าย กำไร เทียบปีก่อน', icon: 'calendar', page: 'yearly' }
+  ]}
+];
+
+// หัวข้อ/คำอธิบาย/หมวด ของแต่ละหน้า (ใช้แสดง pg-head และ breadcrumb)
+const PAGES = {
+  dashboard: { title: 'ภาพรวม',        sub: 'สรุปรายรับ รายจ่าย และกำไรประจำเดือน', area: 'งานประจำวัน' },
+  meter:     { title: 'จดมิเตอร์',      sub: 'บันทึกมิเตอร์เดือน: <b id="meter-month">...</b>', area: 'งานประจำวัน' },
+  expense:   { title: 'บันทึกรายจ่าย',   sub: 'เพิ่มรายการค่าใช้จ่ายของอพาร์ทเมนท์', area: 'บิลและเงิน' },
+  usage:     { title: 'การใช้น้ำ-ไฟ',    sub: 'เทียบการใช้รายห้อง และเตือนห้องที่ใช้สูงผิดปกติ', area: 'รายงาน' },
+  yearly:    { title: 'สรุปรายปี',      sub: 'รายรับ รายจ่าย กำไร เทียบกับปีก่อน', area: 'รายงาน' }
+};
+
+const $id = id => document.getElementById(id);
+let currentPage = 'dashboard', openGroup = null;
+const hiddenItem = it => it.adminOnly && userRole === 'PARTNER';
+
+// ── RAIL (แถบเมนู) ──
+function navActive(n) { return n.page ? n.page === currentPage : n.items.some(i => i.page === currentPage); }
+
+function renderRail() {
+  $id('rail-nav').innerHTML = NAV.map(n =>
+    `<button class="rail-item ${navActive(n) ? 'active' : ''} ${openGroup === n.id ? 'open' : ''}" data-nav="${n.id}">
+       <span class="rail-ico">${ico(n.icon)}</span><span class="rail-lab">${n.label}</span>
+     </button>`).join('');
+}
+
+function openFlyout(n, btn) {
+  openGroup = n.id;
+  const items = n.items.filter(i => !hiddenItem(i));
+  $id('flyout').innerHTML =
+    `<div class="fly-head"><span class="tile">${ico(n.icon, 24)}</span><b>${n.label}</b></div>` +
+    items.map((it, i) =>
+      `<button class="fly-item ${it.page && it.page === currentPage ? 'active' : ''}" data-g="${n.id}" data-i="${NAV.find(x => x.id === n.id).items.indexOf(it)}">
+         ${ico(it.icon, 20)}
+         <span class="tx"><div class="t">${it.label}</div><div class="s">${it.sub || ''}</div></span>
+         ${it.line ? '<span class="fly-tag">ใน LINE</span>' : ''}
+       </button>`).join('');
+  const r = btn.getBoundingClientRect();
+  $id('flyout').style.setProperty('--fly-top', Math.max(72, r.top - 6) + 'px');
+  $id('flyout').classList.add('show');
+  $id('scrim').classList.add('show');
+  renderRail();
+}
+function closeFlyout() {
+  openGroup = null;
+  $id('flyout').classList.remove('show');
+  $id('scrim').classList.remove('show');
+  renderRail();
+}
+function runItem(it) {
+  closeFlyout();
+  if (it.line) drawerToLine(); else if (it.page) switchPage(it.page);
+}
+
+$id('rail-nav').addEventListener('click', e => {
+  const b = e.target.closest('[data-nav]'); if (!b) return;
+  const n = NAV.find(x => x.id === b.dataset.nav);
+  if (n.page) { closeFlyout(); switchPage(n.page); return; }
+  if (openGroup === n.id) closeFlyout(); else openFlyout(n, b);
+});
+$id('flyout').addEventListener('click', e => {
+  const b = e.target.closest('.fly-item'); if (!b) return;
+  runItem(NAV.find(x => x.id === b.dataset.g).items[Number(b.dataset.i)]);
+});
+$id('scrim').addEventListener('click', closeFlyout);
+
+// ── LINE helper (เดิมคือ drawerToLine) ──
+function drawerToLine() {
+  if (liff.isInClient()) liff.sendMessages([{ type: 'text', text: 'admin' }]).catch(() => {});
+  else showToast('กรุณาเปิดผ่าน LINE แล้วพิมพ์ "admin" ครับ', 'error', 4000);
+}
+
+// ── ค้นหาเมนู (Ctrl/⌘ + K) ──
+function searchPool() {
+  const pool = [];
+  NAV.forEach(n => {
+    if (n.page) pool.push({ label: n.label, sub: PAGES[n.page].sub.replace(/<[^>]+>/g, ''), icon: n.icon, page: n.page });
+    else n.items.forEach(i => { if (!hiddenItem(i)) pool.push({ ...i, group: n.label }); });
+  });
+  return pool;
+}
+let srHits = [], srOn = 0;
+function renderSearch() {
+  const q = $id('search-input').value.trim().toLowerCase(), box = $id('search-res');
+  if (!q) { box.classList.remove('show'); return; }
+  srHits = searchPool().filter(i => (i.label + ' ' + (i.sub || '') + ' ' + (i.group || '')).toLowerCase().includes(q)).slice(0, 6);
+  srOn = 0;
+  box.innerHTML = srHits.length
+    ? srHits.map((h, i) => `<div class="sr-item ${i === 0 ? 'on' : ''}" data-i="${i}">${ico(h.icon, 20)}<div><div class="t">${h.label}</div><div class="s">${h.group ? h.group + ' · ' : ''}${(h.sub || '').replace(/<[^>]+>/g, '')}</div></div></div>`).join('')
+    : '<div class="sr-none">ไม่พบเมนูที่ค้นหา</div>';
+  box.classList.add('show');
+}
+function pickSearch(i) {
+  const h = srHits[i]; if (!h) return;
+  $id('search-input').value = ''; $id('search-res').classList.remove('show'); $id('search-input').blur();
+  runItem(h);
+}
+$id('search-ico').innerHTML = ico('search', 18);
+$id('search-input').addEventListener('input', renderSearch);
+$id('search-input').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.target.value = ''; renderSearch(); e.target.blur(); }
+  else if (e.key === 'Enter') { e.preventDefault(); pickSearch(srOn); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!srHits.length) return;
+    srOn = (srOn + (e.key === 'ArrowDown' ? 1 : srHits.length - 1)) % srHits.length;
+    document.querySelectorAll('.sr-item').forEach((el, i) => el.classList.toggle('on', i === srOn));
+  }
+});
+$id('search-res').addEventListener('mousedown', e => {
+  const it = e.target.closest('.sr-item'); if (it) { e.preventDefault(); pickSearch(Number(it.dataset.i)); }
+});
+$id('search-input').addEventListener('blur', () => setTimeout(() => $id('search-res').classList.remove('show'), 120));
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $id('search-input').focus(); }
+  if (e.key === 'Escape') closeFlyout();
+});
+
+// ── ผู้ใช้ ──
+const whoName = () => (currentUserName || 'Admin') + (userRole === 'PARTNER' ? ' (Partner)' : '');
+const ROLE_TH = { ADMIN: 'แอดมิน', PARTNER: 'Partner' };
+function setUser(name, pic) {
+  $id('admin-name').textContent = name;
+  const av = $id('user-av');
+  if (pic) { av.innerHTML = ''; const im = document.createElement('img'); im.src = pic; im.alt = ''; av.appendChild(im); }
+  else av.textContent = (name || 'A').trim().charAt(0).toUpperCase();
+}
+
 // ── LIFF ──
 function fetchLiffProfile() {
-  liff.init({liffId:LIFF_ID,withLoginOnExternalBrowser:true})
-    .then(()=>{
-      if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return null;}
+  liff.init({ liffId: LIFF_ID, withLoginOnExternalBrowser: true })
+    .then(() => {
+      if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return null; }
       return liff.getProfile();
     })
-    .then(async profile=>{
-      if(!profile) return;
-      document.getElementById('admin-name').textContent='สวัสดีครับ คุณ'+profile.displayName;
-      const result=await callGAS('getUserRole',{userId:profile.userId});
-      userRole=result.role||'VISITOR';
-      if(userRole==='PARTNER'){
-        document.getElementById('admin-name').textContent+=' (Partner)';
-        ['drawer-create-bill','drawer-publish-bill'].forEach(id=>{
-          const el=document.getElementById(id); if(el) el.style.display='none';
-        });
-      }
+    .then(async profile => {
+      if (!profile) return;
+      currentUserName = profile.displayName;
+      setUser(profile.displayName, profile.pictureUrl);
+      const result = await callGAS('getUserRole', { userId: profile.userId });
+      userRole = result.role || 'VISITOR';
+      $id('user-role').textContent = ROLE_TH[userRole] || userRole;
+      renderRail();                                  // ซ่อนเมนูที่ PARTNER ไม่มีสิทธิ์
+      if (currentPage === 'meter') renderMeter();    // PARTNER = ดูอย่างเดียว
     })
-    .catch(()=>{document.getElementById('admin-name').textContent='Admin Dashboard';});
+    .catch(() => { setUser('Admin'); });
 }
 
 async function init() {
+  $id('app-name').textContent = APP_NAME;
+  setUser('Admin');
+  renderRail();
   switchPage('dashboard');
   initMonthSelect(); loadDashboard();
   initExpenseDate();
   initUsageMonthSelect();
   initYearSelect();
-  document.getElementById('admin-name').textContent='Admin Dashboard';
   fetchLiffProfile();
 }
 
-// ── PAGE + DRAWER ──
-const NAV_PAGES=['dashboard','expense','usage','meter'];
-
+// ── PAGE ──
 function switchPage(page) {
-  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.getElementById('page-'+page).classList.add('active');
-  NAV_PAGES.forEach(p=>{
-    const nav=document.getElementById('nav-'+p);
-    if(nav) nav.classList.toggle('active',p===page);
-  });
-  if(page==='meter') loadMeterData();
-  if(page==='usage')  loadUsage();
-  if(page==='yearly') loadYearly();
-  window.scrollTo(0,0);
-}
-
-function toggleDrawer() {
-  const d=document.getElementById('drawer'),o=document.getElementById('overlay'),b=document.getElementById('drawer-btn');
-  const open=d.classList.contains('open');
-  d.classList.toggle('open',!open); o.classList.toggle('show',!open); b.classList.toggle('open',!open);
-}
-function closeDrawer() {
-  document.getElementById('drawer').classList.remove('open');
-  document.getElementById('overlay').classList.remove('show');
-  document.getElementById('drawer-btn').classList.remove('open');
-}
-function drawerToLine() {
-  closeDrawer();
-  if(liff.isInClient()) liff.sendMessages([{type:'text',text:'admin'}]).catch(()=>{});
-  else showToast('กรุณาเปิดผ่าน LINE แล้วพิมพ์ "admin" ครับ','error',4000);
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  $id('page-' + page).classList.add('active');
+  const m = PAGES[page];
+  $id('pg-title').textContent = m.title;
+  $id('pg-sub').innerHTML = m.sub;
+  $id('crumb').innerHTML = `${m.area} › <b>${m.title}</b>`;
+  renderRail();
+  if (page === 'meter')  loadMeterData();
+  if (page === 'usage')  loadUsage();
+  if (page === 'yearly') loadYearly();
+  window.scrollTo(0, 0);
 }
 
 // ── DASHBOARD ──
@@ -382,7 +485,7 @@ async function saveExpense() {
   const date=document.getElementById('exp-date').value,category=document.getElementById('exp-category').value;
   const item=document.getElementById('exp-item').value.trim(),amount=document.getElementById('exp-amount').value;
   const note=document.getElementById('exp-note').value.trim();
-  const who=document.getElementById('admin-name').textContent.replace('สวัสดีครับ คุณ','').trim();
+  const who=whoName();
   if(!date||!category||!item||!amount){showToast('⚠️ กรุณากรอกข้อมูลให้ครบค่ะ','error');return;}
   const month=date.substring(0,7),btn=document.getElementById('btn-expense');
   btn.disabled=true; btn.textContent='⏳ กำลังบันทึก...';
