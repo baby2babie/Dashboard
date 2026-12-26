@@ -153,7 +153,7 @@
     <div class="m-prog">
       <div class="m-prog-l"><span id="m-pl">จดแล้ว 0 จาก 0 ห้อง</span><span id="m-pp">0%</span></div>
       <div class="meter-progress-bar"><div class="meter-progress-fill" id="m-pf" style="width:0%"></div></div>
-      <div class="m-hint">⌨️ พิมพ์เลขแล้วกด Enter ระบบบันทึกให้ทันทีและเลื่อนไปช่องถัดไป · แก้ค่าที่บันทึกแล้วได้โดยพิมพ์ทับแล้วกด Enter</div>
+      <div class="m-hint">⌨️ พิมพ์เลขแล้วกด Tab หรือ Enter ไปช่องถัดไป · เสร็จแล้วกดปุ่ม 💾 บันทึก (กรอกไม่ครบทุกห้องก็บันทึกได้)</div>
     </div>
     <div class="m-chips" id="m-chips"></div>
   </div>
@@ -161,6 +161,7 @@
     <div class="m-hd"><div>ห้อง</div><div class="r">💧 น้ำเก่า</div><div class="r">น้ำใหม่</div><div class="c">ใช้</div><div class="r">⚡ ไฟเก่า</div><div class="r">ไฟใหม่</div><div class="c">ใช้</div><div></div></div>
     <div id="m-rows"></div>
   </div>
+  <button class="btn btn-primary" id="m-save" onclick="saveMeterAll()" disabled style="position:sticky;bottom:96px;z-index:5;margin-top:14px">💾 บันทึก (0 ห้อง)</button>
   <div class="m-note" id="m-note"></div>
 </div>
 <!-- ===== YEARLY ===== -->
@@ -240,7 +241,7 @@ const ico = (n, s = 22) =>
   `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n] || ''}</svg>`;
 
 // ── ตั้งค่าชื่อ + โครงเมนู (แก้ที่นี่ที่เดียว) ──
-const APP_NAME = 'บ้านสวน';
+const APP_NAME = 'หอพัก3ชั้น';
 
 // page = หน้าในแดชบอร์ด, line = ทำงานต่อใน LINE (พิมพ์ "admin"), adminOnly = ซ่อนจาก PARTNER
 const NAV = [
@@ -608,7 +609,7 @@ function renderUsage() {
 }
 
 // ── METER (ตารางจดมิเตอร์ — ราคาต่อหน่วยใช้ค่าในชีท ไม่ส่งจากหน้านี้) ──
-let METER = {}, meterFilter = 'all', meterFloor = 0;
+let METER = {}, meterFilter = 'all', meterFloor = 0, meterSheet = '', meterSaving = false;
 const floorOf = room => Number(String(room).trim()[0]) || 0;
 const meterViewOnly = () => userRole === 'PARTNER';
 
@@ -619,12 +620,18 @@ async function loadMeterData() {
     if (!result.success) { document.getElementById('m-note').textContent = '❌ โหลดข้อมูลมิเตอร์ไม่ได้'; return; }
     document.getElementById('meter-month').textContent =
       formatThaiMonth((result.sheetName||'').replace('BILL_','').replace('_','-'));
+    const old = METER, sameSheet = meterSheet === result.sheetName;   // เก็บเลขที่กรอกค้างไว้
+    meterSheet = result.sheetName;
+    document.getElementById('m-note').textContent = '';
     METER = {};
     (result.data || []).forEach(r => {
       // แสดงทุกห้อง รวมห้องว่าง/ย้ายออก — จดมิเตอร์ต่อเนื่องเพื่ออัปเดตเลขให้ตรงเสมอ
       const has = r.waterNew > 0 || r.elecNew > 0;
       METER[r.room] = { room: r.room, wo: r.waterOld, eo: r.elecOld,
         wn: has ? r.waterNew : '', en: has ? r.elecNew : '', saved: has, dirty: false, busy: false };
+    });
+    if (sameSheet) Object.keys(METER).forEach(k => {
+      if (old[k] && old[k].dirty) METER[k] = Object.assign(old[k], { wo: METER[k].wo, eo: METER[k].eo });
     });
     renderMeter();
   } catch (e) {
@@ -663,7 +670,7 @@ function meterRowHtml(m, avg) {
 }
 function meterStatus(m) {
   if (m.busy) return '<span class="m-busy">⏳</span>';
-  if (m.dirty) return '<span class="m-dirty" title="ยังไม่ได้บันทึก (กด Enter)">●</span>';
+  if (m.dirty) return '<span class="m-dirty" title="ยังไม่ได้บันทึก (กดปุ่มบันทึก)">●</span>';
   return m.saved ? '<span class="m-ok">✔</span>' : '';
 }
 function renderMeter() {
@@ -689,6 +696,7 @@ function updateMeterProgress() {
   document.getElementById('m-pp').textContent = pct + '%';
   document.getElementById('m-pf').style.width = pct + '%';
   const t = document.querySelector('#m-chips [data-f="todo"] b'); if (t) t.textContent = all.length - done;
+  updateSaveButton();
 }
 function refreshMeterRow(m) {
   const row = document.querySelector(`.m-rw[data-room="${m.room}"]`); if (!row) return;
@@ -701,18 +709,54 @@ function refreshMeterRow(m) {
   row.querySelector('[data-k="eu"]').innerHTML = er.e ? '<span class="m-er">ต่ำกว่าเก่า</span>' : eu;
   row.querySelector('[data-k="st"]').innerHTML = meterStatus(m);
 }
-async function saveMeterRow(m) {
-  m.busy = true; refreshMeterRow(m);
-  try {
-    const res = await callGAS('saveMeterData', {
-      floor: floorOf(m.room),
-      meters: [{ room: String(m.room), water: String(m.wn), electric: String(m.en) }]   // ไม่ส่งราคา → ชีทคงราคาเดิมของห้อง
-    });
-    if (res && res.saved && res.saved.length) { m.saved = true; m.dirty = false; }
-    else showToast('❌ ' + ((res && res.errors && res.errors[0]) || 'บันทึกไม่สำเร็จ'), 'error', 4000);
-  } catch (err) { showToast('❌ บันทึกไม่สำเร็จ: ' + (err.message || err), 'error', 4000); }
-  m.busy = false; refreshMeterRow(m); updateMeterProgress();
+// ── บันทึกด้วยปุ่ม ──
+const readyRows = () => Object.values(METER).filter(m => {
+  const er = meterErr(m);
+  return m.dirty && m.wn !== '' && m.en !== '' && !er.w && !er.e;
+});
+function updateSaveButton() {
+  const b = $id('m-save'), n = readyRows().length;
+  b.style.display = meterViewOnly() ? 'none' : '';
+  b.disabled = meterSaving || n === 0;
+  b.textContent = meterSaving ? '⏳ กำลังบันทึก...' : `💾 บันทึก (${n} ห้อง)`;
 }
+async function saveMeterAll() {
+  const sent = readyRows().map(m => ({ room: String(m.room), water: String(m.wn), electric: String(m.en) }));   // ไม่ส่งราคา → ชีทคงราคาเดิม
+  if (!sent.length || meterSaving || meterViewOnly()) return;
+  meterSaving = true;
+  sent.forEach(x => { METER[x.room].busy = true; refreshMeterRow(METER[x.room]); });
+  updateSaveButton();
+  const errors = [];
+  let ok = 0;
+  try {
+    for (const floor of [...new Set(sent.map(x => floorOf(x.room)))]) {
+      const res = await callGAS('saveMeterData', { floor, meters: sent.filter(x => floorOf(x.room) === floor) });
+      if (res && res.errors) errors.push(...res.errors);
+      if (res && res.success === false && res.message) errors.push(res.message);
+    }
+    // อ่านชีทกลับมาตรวจว่าเลขเข้าจริง
+    const check = await callGAS('getMeterData');
+    if (!check.success) throw new Error('ตรวจสอบข้อมูลในชีทไม่ได้');
+    sent.forEach(x => {
+      const r = (check.data || []).find(d => String(d.room) === x.room), m = METER[x.room];
+      if (r && m && Number(r.waterNew) === Number(x.water) && Number(r.elecNew) === Number(x.electric)) {
+        m.saved = true;
+        m.dirty = String(m.wn) !== x.water || String(m.en) !== x.electric;   // แก้เลขระหว่างรอ = ต้องบันทึกอีก
+        ok++;
+      }
+    });
+    const why = errors.length ? ' · ' + errors[0] : '';
+    showToast(`บันทึกสำเร็จ ${ok} จาก ${sent.length} ห้อง${why}`, ok === sent.length ? 'success' : 'error', 6000);
+  } catch (err) {
+    showToast('❌ บันทึกไม่สำเร็จ: ' + (err.message || err), 'error', 6000);
+  }
+  meterSaving = false;
+  sent.forEach(x => { const m = METER[x.room]; if (m) { m.busy = false; refreshMeterRow(m); } });
+  updateMeterProgress();
+}
+window.addEventListener('beforeunload', e => {
+  if (Object.values(METER).some(m => m.dirty)) { e.preventDefault(); e.returnValue = ''; }
+});
 (function bindMeter() {
   const rows = document.getElementById('m-rows');
   rows.addEventListener('input', e => {
@@ -720,19 +764,13 @@ async function saveMeterRow(m) {
     const m = METER[i.closest('.m-rw').dataset.room];
     i.value = i.value.replace(/[^0-9]/g, '');
     m[i.dataset.k] = i.value === '' ? '' : Number(i.value);
-    m.dirty = true; refreshMeterRow(m);
+    m.dirty = true; refreshMeterRow(m); updateSaveButton();
   });
   rows.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || !e.target.dataset.k) return;
     e.preventDefault();
-    const row = e.target.closest('.m-rw'), m = METER[row.dataset.room];
-    if (e.target.dataset.k === 'wn') { row.querySelector('[data-k="en"]').focus(); return; }
-    const er = meterErr(m);
-    if (m.wn === '' || m.en === '') { showToast('⚠️ กรอกทั้งน้ำและไฟก่อนค่ะ', 'error'); return; }
-    if (er.w || er.e) { showToast('⚠️ เลขใหม่ต้องไม่ต่ำกว่าค่าเก่า', 'error'); return; }
-    if (m.dirty || !m.saved) saveMeterRow(m);
-    const nx = row.nextElementSibling;
-    if (nx && nx.dataset.room) nx.querySelector('[data-k="wn"]').focus(); else e.target.blur();
+    const inputs = [...rows.querySelectorAll('.m-in')], nx = inputs[inputs.indexOf(e.target) + 1];
+    if (nx) nx.focus(); else $id('m-save').focus();
   });
   rows.addEventListener('focusin', e => { if (e.target.select) e.target.select(); });
   document.getElementById('m-chips').addEventListener('click', e => {
