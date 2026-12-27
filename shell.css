@@ -172,3 +172,88 @@ input[type=date].form-input { border: 1px solid var(--line); box-shadow: none; }
   .flyout { left: 12px; right: 12px; top: auto; bottom: 84px; width: auto; max-height: 70vh; overflow-y: auto; }
   .toast { top: 66px; }
 }
+
+/* ============================================================
+   หน้า "ผังห้อง" (rb-*) — ดูอย่างเดียว
+   ============================================================ */
+.rb-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.rb-top .month-select { margin-bottom: 0; }
+.rb-reload { height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; background: #fff; color: #374151; font: 700 14px 'Sarabun', sans-serif; cursor: pointer; }
+.rb-reload:hover { background: #F5F8FA; }
+
+.rb-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.rb-stat { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; box-shadow: var(--neu-out); }
+.rb-stat .l { font-size: 14px; color: #4B5563; }
+.rb-stat .v { font-size: 30px; font-weight: 700; margin-top: 2px; line-height: 1.25; }
+.rb-stat .v small { font-size: 15px; font-weight: 400; color: #4B5563; }
+.rb-stat .v.ok { color: #067647; } .rb-stat .v.bad { color: #B42318; }
+.rb-stat .s { font-size: 13px; color: #4B5563; }
+.rb-bar { height: 8px; border-radius: 99px; background: #EDF1F5; overflow: hidden; margin-top: 8px; }
+.rb-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #1FA391, #27A896); }
+
+.rb-filter { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px; margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; box-shadow: var(--neu-out); }
+.rb-chip { height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: #374151; font: 700 14px 'Sarabun', sans-serif; cursor: pointer; }
+.rb-chip.red { color: #B42318; }
+.rb-chip.on { background: var(--teal-2); border-color: var(--teal-2); color: #fff; }
+.rb-chip.fl.on { background: var(--tint); border-color: var(--teal-2); color: #0F766E; }
+.rb-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+
+.rb-wrap { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.rb-floors { flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.rb-fh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
+.rb-fh h3 { margin: 0; font-size: 18px; font-weight: 700; }
+.rb-fh span { font-size: 13px; color: #4B5563; }
+.rb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; }
+.rb-msg { padding: 28px 12px; text-align: center; color: #4B5563; font-size: 15px; }
+.rb-msg.err { color: #B42318; } .rb-msg .rb-reload { margin-top: 10px; }
+.rb-note { margin-top: 12px; font-size: 13px; color: #92400E; }
+
+.rb-card { box-sizing: border-box; width: 100%; min-height: 112px; min-width: 0; text-align: left; padding: 10px 12px; border-radius: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; border: 1px solid var(--line); background: #fff; color: #1F2937; font-family: 'Sarabun', sans-serif; cursor: pointer; }
+.rb-card:hover { box-shadow: var(--neu-out); }
+.rb-card.st-vac  { border: 1px dashed #CBD5E1; background: #F8FAFB; }
+.rb-card.st-fix  { border-color: #CBD5E1; background: #F1F5F9; }
+.rb-card.st-book { border-color: #C7D2FE; background: #EEF2FF; }
+.rb-card.st-out  { border-color: #F3D9A4; background: #FFFBEB; }
+.rb-card.unpaid  { box-shadow: inset 3px 0 0 #DC2626; }
+.rb-card.sel     { outline: 2px solid var(--teal-2); outline-offset: 1px; }
+.rb-r1, .rb-r3 { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 6px; }
+.rb-r1 b { font-size: 19px; line-height: 1.2; }
+.rb-r3 { font-size: 13px; color: #374151; }
+.rb-nm { display: flex; flex-direction: column; min-width: 0; font-size: 14px; color: #1F2937; }
+.rb-nm b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-nm small { font-size: 12px; color: #4B5563; }
+.rb-nm.dim { font-weight: 400; color: #4B5563; }
+.rb-meter { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #4B5563; }
+.rb-meter i { width: 8px; height: 8px; border-radius: 50%; background: #CBD5E1; display: inline-block; }
+.rb-meter i.on { background: #16A34A; }
+.rb-bd { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; white-space: nowrap; background: #F3F4F6; color: #4B5563; }
+.rb-bd.ok { background: #E6F8EE; color: #067647; } .rb-bd.bad { background: #FEF3F2; color: #B42318; }
+.st-full .rb-bd.st { background: #E3F4F1; color: #0F766E; }
+.st-fix .rb-bd.st  { background: #E2E8F0; color: #334155; }
+.st-book .rb-bd.st { background: #E0E7FF; color: #3730A3; }
+.st-out .rb-bd.st  { background: #FEF3C7; color: #92400E; }
+
+.rb-panel { flex: 0 0 300px; max-width: 100%; box-sizing: border-box; position: sticky; top: 80px; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 18px; box-shadow: var(--neu-out); }
+.rb-empty { padding: 30px 6px; text-align: center; color: #6B7280; font-size: 14px; }
+.rb-ph { display: flex; justify-content: space-between; align-items: center; padding-right: 30px; }
+.rb-ph h3 { margin: 0; font-size: 22px; font-weight: 700; }
+.rb-psub { font-size: 13px; color: #4B5563; margin-bottom: 12px; }
+.rb-row { border-top: 1px solid var(--line); padding: 10px 0; display: flex; justify-content: space-between; gap: 10px; font-size: 15px; }
+.rb-row span { color: #4B5563; } .rb-row b { text-align: right; }
+.rb-pbtn { margin-top: 12px; }
+.rb-go { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: #1F2937; font: 700 15px 'Sarabun', sans-serif; cursor: pointer; }
+.rb-x { display: none; position: absolute; right: 12px; top: 12px; width: 32px; height: 32px; border: none; border-radius: 50%; background: #F2F5F8; color: #4B5563; font-size: 14px; cursor: pointer; }
+.rb-back { display: none; }
+
+/* มือถือ: รายละเอียดห้องเป็น sheet ด้านล่าง */
+@media (max-width: 899px) {
+  .rb-stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rb-stat { padding: 12px 14px; } .rb-stat .v { font-size: 24px; }
+  .rb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .rb-floors { flex-basis: 100%; }
+  .rb-panel { display: none; position: fixed; z-index: 90; left: 0; right: 0; bottom: 0; top: auto; flex: none; width: auto; max-height: 78vh; overflow-y: auto; border-radius: 20px 20px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); }
+  .rb-panel.show { display: block; }
+  .rb-panel .rb-empty { display: none; }
+  .rb-x { display: block; }
+  .rb-back.show { display: block; position: fixed; inset: 0; z-index: 85; background: rgba(15,23,42,.28); }
+}

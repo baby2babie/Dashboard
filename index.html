@@ -164,6 +164,22 @@
   <button class="btn btn-primary" id="m-save" onclick="saveMeterAll()" disabled style="position:sticky;bottom:96px;z-index:5;margin-top:14px">💾 บันทึก (0 ห้อง)</button>
   <div class="m-note" id="m-note"></div>
 </div>
+<!-- ===== BOARD (ผังห้อง) ===== -->
+<div class="page" id="page-board">
+  <div class="rb-top">
+    <select class="month-select" id="board-month" onchange="loadBoard()"></select>
+    <button class="rb-reload" type="button" onclick="loadBoard()">↻ รีเฟรช</button>
+  </div>
+  <div class="rb-stats" id="rb-stats"></div>
+  <div class="rb-filter" id="rb-filter"></div>
+  <div class="rb-wrap">
+    <div class="rb-floors" id="rb-floors"><div class="rb-msg">กำลังโหลด...</div></div>
+    <aside class="rb-panel" id="rb-panel"></aside>
+  </div>
+  <div class="rb-note" id="rb-note"></div>
+</div>
+<div class="rb-back" id="rb-back" onclick="closeRoomPanel()"></div>
+
 <!-- ===== YEARLY ===== -->
 <div class="page" id="page-yearly">
   <select class="year-select" id="year-select" onchange="loadYearly()"></select>
@@ -235,6 +251,7 @@ const IC = {
   alert:   '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
   droplet: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  grid:    '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   search:  '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'
 };
 const ico = (n, s = 22) =>
@@ -246,6 +263,7 @@ const APP_NAME = 'หอพัก3ชั้น';
 // page = หน้าในแดชบอร์ด, line = ทำงานต่อใน LINE (พิมพ์ "admin"), adminOnly = ซ่อนจาก PARTNER
 const NAV = [
   { id: 'home',   label: 'หน้าหลัก',  icon: 'home',  page: 'dashboard' },
+  { id: 'board',  label: 'ผังห้อง',   icon: 'grid',  page: 'board' },
   { id: 'meter',  label: 'จดมิเตอร์', icon: 'meter', page: 'meter' },
   { id: 'money',  label: 'บิลและเงิน', icon: 'bill', items: [
     { label: 'บันทึกรายจ่าย',     sub: 'ค่าน้ำ ค่าไฟ ซ่อมบำรุง ฯลฯ',   icon: 'wallet',    page: 'expense' },
@@ -263,6 +281,7 @@ const NAV = [
 // หัวข้อ/คำอธิบาย/หมวด ของแต่ละหน้า (ใช้แสดง pg-head และ breadcrumb)
 const PAGES = {
   dashboard: { title: 'ภาพรวม',        sub: 'สรุปรายรับ รายจ่าย และกำไรประจำเดือน', area: 'งานประจำวัน' },
+  board:     { title: 'ผังห้อง',        sub: 'ภาพรวมทุกห้อง สถานะผู้เช่า การชำระเงิน และการจดมิเตอร์', area: 'งานประจำวัน' },
   meter:     { title: 'จดมิเตอร์',      sub: 'บันทึกมิเตอร์เดือน: <b id="meter-month">...</b>', area: 'งานประจำวัน' },
   expense:   { title: 'บันทึกรายจ่าย',   sub: 'เพิ่มรายการค่าใช้จ่ายของอพาร์ทเมนท์', area: 'บิลและเงิน' },
   usage:     { title: 'การใช้น้ำ-ไฟ',    sub: 'เทียบการใช้รายห้อง และเตือนห้องที่ใช้สูงผิดปกติ', area: 'รายงาน' },
@@ -413,6 +432,7 @@ async function init() {
   initMonthSelect(); loadDashboard();
   initExpenseDate();
   initUsageMonthSelect();
+  initBoardMonthSelect();
   initYearSelect();
   fetchLiffProfile();
 }
@@ -427,11 +447,197 @@ function switchPage(page) {
   $id('pg-sub').innerHTML = m.sub;
   $id('crumb').innerHTML = `${m.area} › <b>${m.title}</b>`;
   renderRail();
+  if (page === 'board')  loadBoard();
   if (page === 'meter')  loadMeterData();
   if (page === 'usage')  loadUsage();
   if (page === 'yearly') loadYearly();
   window.scrollTo(0, 0);
 }
+
+// ── ผังห้อง (ดูอย่างเดียว) ──
+let boardData = null, bFilter = 'all', bFloor = 0, bSel = null, bToken = 0;
+const B_ST = {
+  'เต็ม':    { cls: 'st-full' },
+  'ว่าง':    { cls: 'st-vac' },
+  'จอง':     { cls: 'st-book' },
+  'ซ่อม':    { cls: 'st-fix' },
+  'ย้ายออก': { cls: 'st-out' }
+};
+const B_ORDER = ['เต็ม', 'ว่าง', 'จอง', 'ซ่อม', 'ย้ายออก'];
+const bEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const bLab = s => (s === 'เต็ม' ? 'เช่าอยู่' : s);   // ใน ROOM_MASTER/บิล 'เต็ม' = มีผู้เช่าอยู่
+const bMoney = n => Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+const bHasBill = r => !!(r.bill && r.bill.billType !== 'VACANT');
+const bUnpaid = r => bHasBill(r) && !r.bill.isPaid;
+const bNoMeter = r => !!(r.bill && r.bill.billType !== 'VACANT' && !r.bill.meterDone);
+const bShortTenure = t => String(t || '').split(' ').slice(0, 4).join(' ');   // "5 ปี 8 เดือน 23 วัน" → "5 ปี 8 เดือน"
+function bThaiDate(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+  if (!m) return s ? bEsc(s) : '-';
+  const th = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  return Number(m[3]) + ' ' + th[Number(m[2]) - 1] + ' ' + (Number(m[1]) + 543);
+}
+
+// สถานะจริงของเดือนนั้น = billType ในบิล (ROOM_MASTER เป็นข้อมูลล่วงหน้าสำหรับประกาศห้องว่าง จึงไม่ใช้ตัดสิน)
+// NORMAL = เต็ม(เช่าอยู่) · VACANT = ว่าง · MOVE_OUT = ย้ายออก ; ไม่มีแถวบิล/ค่าอื่น → ใช้ ROOM_MASTER แทน
+function bEffStatus(r) {
+  const t = r.bill && r.bill.billType;
+  if (t === 'NORMAL') return 'เต็ม';
+  if (t === 'MOVE_OUT') return 'ย้ายออก';
+  if (t === 'VACANT') return 'ว่าง';
+  return r.status;
+}
+
+function initBoardMonthSelect() {
+  const sel = $id('board-month'), now = new Date();
+  const th = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const o = document.createElement('option');
+    o.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    o.textContent = th[d.getMonth()] + ' ' + (d.getFullYear() + 543);
+    if (i === 0) o.selected = true;
+    sel.appendChild(o);
+  }
+}
+
+async function loadBoard() {
+  const month = $id('board-month').value, tk = ++bToken;
+  closeRoomPanel();
+  $id('rb-floors').innerHTML = '<div class="rb-msg">กำลังโหลด...</div>';
+  $id('rb-stats').innerHTML = ''; $id('rb-filter').innerHTML = ''; $id('rb-note').textContent = '';
+  try {
+    const data = await callGAS('getRoomBoard', { monthKey: month });
+    if (tk !== bToken) return;                         // เปลี่ยนเดือนระหว่างโหลด → ทิ้งผลเก่า
+    if (!data || !data.success) throw new Error((data && data.message) || 'ไม่มีข้อมูล');
+    (data.rooms || []).forEach(r => { r.master = r.status; r.status = bEffStatus(r); });
+    boardData = data; bSel = null;
+    renderBoard();
+  } catch (err) {
+    if (tk !== bToken) return;
+    boardData = null;
+    $id('rb-floors').innerHTML = '<div class="rb-msg err">โหลดผังห้องไม่สำเร็จ: ' + bEsc(err.message) + '<br><button class="rb-reload" type="button" onclick="loadBoard()">ลองอีกครั้ง</button></div>';
+    $id('rb-panel').innerHTML = '';
+  }
+}
+
+function bPassFilter(r) {
+  if (bFloor && r.floor !== bFloor) return false;
+  if (bFilter === 'all') return true;
+  if (bFilter === 'unpaid') return bUnpaid(r);
+  if (bFilter === 'nometer') return bNoMeter(r);
+  return r.status === bFilter;
+}
+
+function renderBoard() {
+  if (!boardData) return;
+  const rooms = boardData.rooms || [];
+  const cnt = s => rooms.filter(r => r.status === s).length;
+  const billed = rooms.filter(bHasBill), paid = billed.filter(r => r.bill.isPaid), unp = billed.filter(r => !r.bill.isPaid);
+  const sum = a => a.reduce((t, r) => t + Number(r.bill.total || 0), 0);
+  const meterDone = billed.filter(r => r.bill.meterDone).length;
+  const pct = billed.length ? Math.round(meterDone / billed.length * 100) : 0;
+
+  $id('rb-stats').innerHTML =
+    `<div class="rb-stat"><div class="l">ห้องเช่าอยู่</div><div class="v">${cnt('เต็ม')} <small>จาก ${rooms.length} ห้อง</small></div>
+       <div class="s">ว่าง ${cnt('ว่าง')} · จอง ${cnt('จอง')} · ซ่อม ${cnt('ซ่อม')} · ย้ายออก ${cnt('ย้ายออก')}</div></div>
+     <div class="rb-stat"><div class="l">ชำระบิลแล้ว</div><div class="v ok">${paid.length} <small>จาก ${billed.length} ห้อง</small></div>
+       <div class="s">ยอดรับแล้ว ${bMoney(sum(paid))} บาท</div></div>
+     <div class="rb-stat"><div class="l">ค้างชำระ</div><div class="v bad">${unp.length} <small>ห้อง</small></div>
+       <div class="s">ยอดค้าง ${bMoney(sum(unp))} บาท</div></div>
+     <div class="rb-stat"><div class="l">จดมิเตอร์เดือนนี้</div><div class="v">${meterDone} <small>จาก ${billed.length} ห้อง</small></div>
+       <div class="rb-bar"><i style="width:${pct}%"></i></div></div>`;
+
+  const chip = (key, label, n, kind) =>
+    `<button type="button" class="rb-chip ${kind || ''} ${bFilter === key ? 'on' : ''}" data-f="${key}">${label} ${n}</button>`;
+  const known = B_ORDER.filter(s => cnt(s) > 0 || s === 'เต็ม' || s === 'ว่าง');
+  const other = [...new Set(rooms.map(r => r.status))].filter(s => s && B_ORDER.indexOf(s) < 0);
+  const floors = [...new Set(rooms.map(r => r.floor))].filter(Boolean).sort((a, b) => a - b);
+  $id('rb-filter').innerHTML =
+    chip('all', 'ทั้งหมด', rooms.length) +
+    known.concat(other).map(s => chip(s, bEsc(bLab(s)), cnt(s))).join('') +
+    chip('unpaid', 'ค้างชำระ', unp.length, 'red') +
+    chip('nometer', 'ยังไม่จดมิเตอร์', billed.length - meterDone) +
+    '<span class="rb-sep"></span>' +
+    `<button type="button" class="rb-chip fl ${bFloor === 0 ? 'on' : ''}" data-fl="0">ทุกชั้น</button>` +
+    floors.map(f => `<button type="button" class="rb-chip fl ${bFloor === f ? 'on' : ''}" data-fl="${f}">ชั้น ${f}</button>`).join('');
+
+  const visible = rooms.filter(bPassFilter);
+  const byFloor = {};
+  visible.forEach(r => (byFloor[r.floor] = byFloor[r.floor] || []).push(r));
+  const fl = Object.keys(byFloor).map(Number).sort((a, b) => a - b);
+  $id('rb-floors').innerHTML = fl.length ? fl.map(f => {
+    const all = rooms.filter(r => r.floor === f);
+    const sub = B_ORDER.concat(other).filter(s => all.some(r => r.status === s))
+      .map(s => bLab(s) + ' ' + all.filter(r => r.status === s).length).join(' · ') + ' · ค้างชำระ ' + all.filter(bUnpaid).length;
+    return `<section><div class="rb-fh"><h3>ชั้น ${f}</h3><span>${bEsc(sub)}</span></div>
+      <div class="rb-grid">${byFloor[f].map(roomCard).join('')}</div></section>`;
+  }).join('') : '<div class="rb-msg">ไม่มีห้องที่ตรงกับตัวกรอง</div>';
+
+  $id('rb-note').textContent = boardData.hasBillSheet ? '' : 'ยังไม่มีชีทบิลของเดือนนี้ — สถานะห้องอ้างอิงจาก ROOM_MASTER';
+  renderRoomPanel();
+}
+
+function roomCard(r) {
+  const st = B_ST[r.status] || { cls: 'st-vac' };
+  const nonRes = r.status === 'ว่าง' || r.status === 'ซ่อม' || r.status === 'จอง';
+  const label = r.status === 'ว่าง' ? 'ห้องว่าง' : r.status === 'ซ่อม' ? 'อยู่ระหว่างซ่อม' : r.status === 'จอง' ? 'มีผู้จองแล้ว' : '';
+  const nm = nonRes ? `<span class="rb-nm dim">${bEsc(label)}</span>`
+    : `<span class="rb-nm"><b>${bEsc(r.tier || '—')}</b><small>${bEsc(bShortTenure(r.tenure))}</small></span>`;
+  const has = bHasBill(r), un = bUnpaid(r);
+  const pay = has ? `<span class="rb-bd ${r.bill.isPaid ? 'ok' : 'bad'}">${r.bill.isPaid ? 'จ่ายแล้ว' : 'ค้างชำระ'}</span>` : '<span class="rb-bd">—</span>';
+  const meter = has ? `<span class="rb-meter"><i class="${r.bill.meterDone ? 'on' : ''}"></i>${r.bill.meterDone ? 'จดมิเตอร์แล้ว' : 'ยังไม่จดมิเตอร์'}</span>` : '<span class="rb-meter">&nbsp;</span>';
+  return `<button type="button" class="rb-card ${st.cls} ${un ? 'unpaid' : ''} ${bSel === r.room ? 'sel' : ''}" data-room="${bEsc(r.room)}">
+    <span class="rb-r1"><b>${bEsc(r.room)}</b><span class="rb-bd st">${bEsc(bLab(r.status) || '-')}</span></span>
+    ${nm}
+    <span class="rb-r3"><span>${has ? bMoney(r.bill.total) + ' บาท' : 'ไม่มีบิล'}</span>${pay}</span>
+    ${meter}
+  </button>`;
+}
+
+function selectRoom(no) { bSel = no; renderBoard(); }
+function closeRoomPanel() {
+  bSel = null;
+  const p = $id('rb-panel'); if (p) p.classList.remove('show');
+  const b = $id('rb-back'); if (b) b.classList.remove('show');
+  document.querySelectorAll('.rb-card.sel').forEach(c => c.classList.remove('sel'));
+  renderRoomPanel();
+}
+function renderRoomPanel() {
+  const p = $id('rb-panel'), r = boardData && (boardData.rooms || []).find(x => x.room === bSel);
+  if (!r) { p.classList.remove('show'); $id('rb-back').classList.remove('show'); p.innerHTML = '<div class="rb-empty">แตะที่ห้องเพื่อดูรายละเอียด</div>'; return; }
+  const has = bHasBill(r), b = r.bill || {};
+  const row = (k, v) => `<div class="rb-row"><span>${k}</span><b>${v}</b></div>`;
+  const pay = has ? `<span class="rb-bd ${b.isPaid ? 'ok' : 'bad'}">${b.isPaid ? 'จ่ายแล้ว' : 'ค้างชำระ'}</span>` : '';
+  p.innerHTML =
+    `<button type="button" class="rb-x" onclick="closeRoomPanel()" aria-label="ปิด">✕</button>
+     <div class="rb-ph"><h3>ห้อง ${bEsc(r.room)}</h3>${pay}</div>
+     <div class="rb-psub">ชั้น ${bEsc(r.floor)} · สถานะ ${bEsc(bLab(r.status) || '-')}</div>` +
+    (r.master && r.master !== r.status ? row('ประกาศใน ROOM_MASTER', bEsc(bLab(r.master))) : '') +
+    row('ระดับ', bEsc(r.tier || '-')) +
+    row('อายุเช่า', bEsc(r.tenure || '-')) +
+    row('เริ่มสัญญา', bThaiDate(r.contractStart)) +
+    row('ค่าเช่า', r.rent ? bMoney(r.rent) + ' บาท' : '-') +
+    row('รถ', (r.cars || 0) + ' คัน') +
+    (has
+      ? row('บิลเดือนนี้', bMoney(b.total) + ' บาท') +
+        (b.isPaid ? row('วันที่ชำระ', b.paidDate ? bThaiDate(b.paidDate) : '-') : '') +
+        row('น้ำ ใช้ไป', bMoney(b.waterUnits) + ' หน่วย') +
+        row('ไฟ ใช้ไป', bMoney(b.elecUnits) + ' หน่วย') +
+        row('มิเตอร์', b.meterDone ? 'จดแล้ว' : 'ยังไม่จด')
+      : row('บิลเดือนนี้', 'ไม่มีบิล')) +
+    `<div class="rb-pbtn"><button type="button" class="rb-go" onclick="switchPage('meter')">ไปหน้าจดมิเตอร์</button></div>`;
+  p.classList.add('show'); $id('rb-back').classList.add('show');
+}
+
+$id('rb-filter').addEventListener('click', e => {
+  const c = e.target.closest('.rb-chip'); if (!c) return;
+  if (c.dataset.fl !== undefined) bFloor = Number(c.dataset.fl); else bFilter = c.dataset.f;
+  renderBoard();
+});
+$id('rb-floors').addEventListener('click', e => {
+  const c = e.target.closest('.rb-card'); if (c) selectRoom(c.dataset.room);
+});
 
 // ── DASHBOARD ──
 function initMonthSelect() {
